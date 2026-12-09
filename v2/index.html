@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1020"><title>Nova Compute — GPU Cloud</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2d;--panel2:#172239;--line:#26344f;--muted:#91a0bb;--text:#eef3ff;--blue:#78a9ff;--mint:#62e0c1;--amber:#ffc875;--red:#ff8c9a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -20%,#1c3154 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;cursor:pointer}.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}.side{padding:25px 17px;border-right:1px solid var(--line);background:#0d1425}.brand{display:flex;align-items:center;gap:11px;font-size:17px;font-weight:750;letter-spacing:-.4px;margin:2px 7px 38px}.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#8db8ff,#5de0c2);display:grid;place-items:center;color:#091222;font-weight:900}.navlabel{color:#657795;text-transform:uppercase;letter-spacing:1.4px;font-size:10px;font-weight:700;margin:22px 10px 9px}.nav{display:flex;align-items:center;gap:11px;padding:10px 12px;color:#9eacc5;border-radius:9px;margin:3px 0}.nav.active{background:#1b2b48;color:#eaf1ff}.nav .ico{width:18px;text-align:center}.side-note{position:sticky;top:calc(100vh - 135px);margin:70px 4px 0;padding:13px;border:1px solid var(--line);background:#111c30;border-radius:12px;color:var(--muted);font-size:11px}.side-note b{display:block;color:var(--mint);font-size:12px;margin-bottom:5px}.main{padding:28px clamp(18px,4vw,48px) 50px;max-width:1500px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:27px}.eyebrow{color:var(--mint);font-size:11px;font-weight:750;letter-spacing:1.6px;text-transform:uppercase}.top h1{font-size:27px;letter-spacing:-.8px;margin:4px 0 0}.topright{display:flex;gap:10px;align-items:center}.pill{border:1px solid #315a56;color:var(--mint);background:#102a2a;padding:7px 11px;border-radius:30px;font-size:11px;font-weight:700}.avatar{width:34px;height:34px;border-radius:50%;background:#253754;display:grid;place-items:center;font-weight:700}.notice{border:1px solid #66522e;background:#292316;color:#f2d6a3;padding:11px 14px;border-radius:10px;margin-bottom:20px;font-size:12px}.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:20px}.card{background:linear-gradient(145deg,#151f34,#111a2b);border:1px solid var(--line);border-radius:14px;padding:17px}.stathead{color:var(--muted);font-size:11px;display:flex;justify-content:space-between}.stat{font-size:25px;font-weight:750;letter-spacing:-.7px;margin:9px 0 3px}.sub{color:#7889a5;font-size:11px}.accent{color:var(--mint)}.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.85fr);gap:15px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}.sectionhead h2{font-size:15px;margin:0;letter-spacing:-.2px}.sectionhead small{color:var(--muted);font-size:11px}.gpu-list{display:grid;gap:10px}.gpu{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);background:#101a2c;border-radius:11px;transition:.15s}.gpu.selected{border-color:#75a9ff;background:#172843;box-shadow:0 0 0 1px #75a9ff22}.chip{width:40px;height:40px;border-radius:10px;background:#233754;display:grid;place-items:center;color:#9fc1ff;font-weight:800;font-size:12px}.gpu strong{display:block;font-size:13px}.gpu small{color:var(--muted);font-size:11px}.price{text-align:right;font-weight:700}.price small{display:block;color:var(--muted);font-weight:400}.selectbtn{border:1px solid #344765;color:#b9c8e2;background:transparent;border-radius:8px;padding:6px 9px;font-size:11px}.gpu.selected .selectbtn{background:#78a9ff;color:#091222;border-color:#78a9ff;font-weight:750}.rightstack{display:grid;gap:14px;align-content:start}.launch{border:1px solid #315079;background:linear-gradient(145deg,#172945,#111c30)}.fieldlabel{display:block;color:#a8b7d0;font-size:11px;margin:13px 0 6px}.field,select{width:100%;background:#0d1728;border:1px solid #30415e;color:var(--text);padding:10px 11px;border-radius:8px;outline:none}.field:focus,select:focus{border-color:var(--blue)}.estimate{display:flex;justify-content:space-between;align-items:center;margin:14px 0;padding:11px;background:#0e1a2c;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:11px}.estimate b{font-size:17px;color:var(--text)}.primary{width:100%;border:0;border-radius:9px;padding:11px 13px;background:linear-gradient(100deg,#8cb5ff,#64dfc2);color:#081426;font-weight:800}.primary:hover{filter:brightness(1.07)}.secondary{border:1px solid var(--line);background:#18243a;color:#c9d6ed;padding:8px 11px;border-radius:8px;font-size:11px}.activity{margin-top:15px}.activityrow{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid #202d43}.activityrow:last-child{border:0}.statusdot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px #62e0c155}.activityrow strong{font-size:12px;display:block}.activityrow small{font-size:10px;color:var(--muted)}.activityrow .right{margin-left:auto;text-align:right;font-size:11px;color:#b5c5df}.empty{padding:24px;text-align:center;color:var(--muted);font-size:12px}.foot{color:#667895;font-size:10px;margin-top:24px;text-align:center}.toast{position:fixed;bottom:22px;right:22px;padding:12px 16px;background:#1b2e43;border:1px solid #3c6277;color:#dffbf2;border-radius:10px;box-shadow:0 12px 40px #0008;display:none;max-width:340px}.toast.show{display:block}
+@media(max-width:950px){.shell{grid-template-columns:1fr}.side{display:none}.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}.main{padding:22px 17px 40px}}
+@media(max-width:520px){.top{align-items:flex-start}.top h1{font-size:22px}.pill{display:none}.stats{gap:8px}.card{padding:13px}.stat{font-size:21px}.gpu{grid-template-columns:38px 1fr auto;gap:8px}.chip{width:36px;height:36px}.price{font-size:12px}}
+</style></head>
+<body><div class="shell">
+<aside class="side"><div class="brand"><div class="logo">N</div>nova compute</div>
+<div class="navlabel">Workspace</div><div class="nav active"><span class="ico">▦</span>Overview</div><div class="nav"><span class="ico">◈</span>GPU marketplace</div><div class="nav"><span class="ico">▤</span>My workloads</div><div class="nav"><span class="ico">◷</span>Usage & activity</div>
+<div class="navlabel">Account</div><div class="nav"><span class="ico">◎</span>Billing</div><div class="nav"><span class="ico">⚙</span>Settings</div>
+<div class="side-note"><b>● Preview environment</b>This is a safe product preview. No GPU is provisioned and no payment is processed.</div></aside>
+<main class="main">
+<header class="top"><div><div class="eyebrow">Compute workspace / overview</div><h1>Good to see you.</h1></div><div class="topright"><span class="pill">● DEMO MODE · NO CHARGES</span><div class="avatar">S</div></div></header>
+<div class="notice">Preview environment — GPU prices are illustrative. Launching a workload creates a local demo record only; it does not contact a GPU provider or charge a card.</div>
+<section class="stats">
+<div class="card"><div class="stathead">Demo wallet <span>◉</span></div><div class="stat">$25.00</div><div class="sub">Sample balance · not withdrawable</div></div>
+<div class="card"><div class="stathead">Active workloads <span>▣</span></div><div class="stat" id="activeCount">0</div><div class="sub">Local preview sessions</div></div>
+<div class="card"><div class="stathead">Demo compute hours <span>◷</span></div><div class="stat" id="hours">0.0</div><div class="sub">Illustrative usage only</div></div>
+<div class="card"><div class="stathead">Platform status <span>◉</span></div><div class="stat accent">Operational</div><div class="sub">Frontend preview available</div></div>
+</section>
+<div class="layout"><section>
+<div class="card"><div class="sectionhead"><h2>GPU marketplace</h2><small>Choose a compute profile</small></div><div class="gpu-list" id="gpuList"></div></div>
+<div class="card activity"><div class="sectionhead"><h2>Recent activity</h2><button class="secondary" id="clearActivity">Clear demo history</button></div><div id="activityList" class="empty">No demo workloads yet. Choose a GPU profile to get started.</div></div>
+</section>
+<aside class="rightstack"><div class="card launch"><div class="sectionhead"><h2>Launch a workload</h2><span class="pill">SIMULATED</span></div>
+<label class="fieldlabel" for="gpuSelect">GPU profile</label><select id="gpuSelect"></select>
+<label class="fieldlabel" for="duration">Session duration</label><select id="duration"><option value="1">1 hour</option><option value="2">2 hours</option><option value="4">4 hours</option><option value="8">8 hours</option></select>
+<label class="fieldlabel" for="workload">Workload name</label><input class="field" id="workload" maxlength="36" value="My first AI workload" placeholder="e.g. Image model training">
+<div class="estimate"><span>Estimated demo cost<br><small>Illustrative only</small></span><b id="estimate">$0.65</b></div>
+<button class="primary" id="launch">▶ &nbsp; Start demo workload</button>
+</div>
+<div class="card"><div class="sectionhead"><h2>Build status</h2><small>Rebuild v2</small></div>
+<div class="activityrow"><span class="statusdot"></span><div><strong>New preview UI</strong><small>Built in isolated Git branch</small></div><span class="right">Ready</span></div>
+<div class="activityrow"><span class="statusdot"></span><div><strong>Database protection</strong><small>Existing data untouched</small></div><span class="right">On</span></div>
+<div class="activityrow"><span class="statusdot"></span><div><strong>Payment processing</strong><small>Disabled in preview</small></div><span class="right">Off</span></div>
+<div class="activityrow"><span class="statusdot"></span><div><strong>GPU provisioning</strong><small>No provider calls</small></div><span class="right">Off</span></div>
+</div></aside></div>
+<div class="foot">NOVA COMPUTE · PRODUCT PREVIEW · NO REAL COMPUTE, BILLING OR PAYMENT ACTIVITY</div>
+</main></div><div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const gpus=[
+{id:"l4",name:"NVIDIA L4",memory:"24 GB VRAM · Efficient inference",price:.65,tag:"L4"},
+{id:"l40s",name:"NVIDIA L40S",memory:"48 GB VRAM · Visual AI workloads",price:1.10,tag:"L40S"},
+{id:"a100",name:"NVIDIA A100",memory:"80 GB VRAM · Model training",price:1.80,tag:"A100"},
+{id:"h100",name:"NVIDIA H100",memory:"80 GB VRAM · High-performance AI",price:3.20,tag:"H100"}
+];
+let selected="l4",history=[];
+const $=id=>document.getElementById(id);
+const money=n=>"$"+n.toFixed(2);
+function renderGpus(){
+ $("gpuList").innerHTML=gpus.map(g=>`<div class="gpu ${g.id===selected?"selected":""}" data-id="${g.id}"><div class="chip">${g.tag}</div><div><strong>${g.name}</strong><small>${g.memory}</small></div><div class="price">${money(g.price)}<small>/ GPU hour</small><button class="selectbtn" data-select="${g.id}">${g.id===selected?"Selected":"Select"}</button></div></div>`).join("");
+ $("gpuSelect").innerHTML=gpus.map(g=>`<option value="${g.id}" ${g.id===selected?"selected":""}>${g.name} · ${money(g.price)}/hr</option>`).join("");
+ updateEstimate();
+}
+function updateEstimate(){const g=gpus.find(x=>x.id===$("gpuSelect").value)||gpus[0];$("estimate").textContent=money(g.price*Number($("duration").value||1));}
+function notify(msg){$("toast").textContent=msg;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),3200);}
+function renderHistory(){
+ $("activeCount").textContent=history.filter(x=>x.status==="Running").length;
+ $("hours").textContent=history.reduce((a,x)=>a+x.hours,0).toFixed(1);
+ $("activityList").className=history.length?"":"empty";
+ $("activityList").innerHTML=history.length?history.map(x=>`<div class="activityrow"><span class="statusdot" style="background:${x.status==="Running"?"#62e0c1":"#91a0bb"}"></span><div><strong>${escapeHtml(x.name)}</strong><small>${x.gpu} · ${x.status} · ${x.when}</small></div><div class="right">${money(x.cost)}<br><small>demo estimate</small></div></div>`).join(""):"No demo workloads yet. Choose a GPU profile to get started.";
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("gpuList").addEventListener("click",e=>{const b=e.target.closest("[data-select]");if(!b)return;selected=b.dataset.select;renderGpus();});
+$("gpuSelect").addEventListener("change",e=>{selected=e.target.value;renderGpus();});
+$("duration").addEventListener("change",updateEstimate);
+$("launch").addEventListener("click",()=>{
+ const g=gpus.find(x=>x.id===$("gpuSelect").value),hours=Number($("duration").value),name=$("workload").value.trim();
+ if(!name){notify("Enter a workload name first.");$("workload").focus();return;}
+ const item={id:Date.now(),name,gpu:g.name,hours,cost:g.price*hours,status:"Running",when:new Date().toLocaleString()};
+ history.unshift(item);renderHistory();notify("Demo workload added. No GPU was launched and no payment was made.");
+});
+$("clearActivity").addEventListener("click",()=>{history=[];renderHistory();notify("Local demo history cleared.");});
+renderGpus();renderHistory();
+</script></body></html>
