@@ -3,7 +3,8 @@ const express=require("express"),cors=require("cors"),helmet=require("helmet"),c
 const app=express(),prisma=new PrismaClient();
 app.set("trust proxy",1);
 app.use(helmet({crossOriginResourcePolicy:false,contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'","https://checkout.razorpay.com"],scriptSrcAttr:["'unsafe-inline'"],connectSrc:["'self'","https://api.razorpay.com"],frameSrc:["'self'","https://api.razorpay.com","https://checkout.razorpay.com"],imgSrc:["'self'","data:","https:"],styleSrc:["'self'","'unsafe-inline'"]}}}));
-app.use(cors({origin:process.env.APP_URL||true,credentials:true}));
+// Same-origin requests need no CORS header; cross-origin access must be explicitly configured.
+app.use(cors({origin:process.env.APP_URL||false,credentials:true}));
 
 const {safeEqual,featureEnabled,calculateRefund}=require("./safety");
 function requireEnv(name){if(!process.env[name])throw new Error(name+" not configured")}
