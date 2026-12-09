@@ -235,23 +235,43 @@ app.post("/api/jobs/:id/stop",auth,async(req,res)=>{
   try{
     const job=await prisma.job.findFirst({where:{id:req.params.id,userId:req.user.id}});
     if(!job)return res.status(404).json({error:"Job not found"});
-    if(!job.providerJobId)return res.status(400).json({error:"Provider job is not available"});
     if(["STOPPED","FAILED"].includes(job.status))return res.json({job});
-    await prisma.job.update({where:{id:job.id},data:{status:"STOPPING"}});
-    try{await terminatePod(job.providerJobId)}catch(e){await prisma.job.update({where:{id:job.id},data:{status:job.status}});throw e}
+    if(job.status==="STOPPING")return res.status(409).json({error:"This job is already stopping. Refresh the job status before retrying."});
+    if(!job.providerJobId)return res.status(400).json({error:"Provider job is not available"});
+    const claimed=await prisma.job.updateMany({
+      where:{id:job.id,userId:req.user.id,status:job.status},
+      data:{status:"STOPPING"}
+    });
+    if(claimed.count!==1)return res.status(409).json({error:"The job status changed. Refresh and try again."});
+    try{
+      await terminatePod(job.providerJobId);
+    }catch(e){
+      await prisma.job.updateMany({where:{id:job.id,status:"STOPPING"},data:{status:job.status}});
+      throw e;
+    }
     const elapsed=job.startedAt?Math.max(0,(Date.now()-new Date(job.startedAt).getTime())/3600000):0;
     const used=usd(Math.min(Number(job.requestedHours),elapsed)*Number(job.estimatedCostUsd)/Number(job.requestedHours));
-    const refund=usd(Number(job.estimatedCostUsd)-used);
-    const updated=await prisma.$transaction(async tx=>{
-      const j=await tx.job.update({where:{id:job.id},data:{status:"STOPPED",stoppedAt:new Date()}});
-      if(refund>0){
-        const u=await tx.user.update({where:{id:job.userId},data:{balanceUsd:{increment:refund}}});
-        await tx.walletTransaction.create({data:{userId:job.userId,jobId:job.id,type:"REFUND",amountUsd:refund,balanceAfter:u.balanceUsd,reference:"stop-refund:"+job.id}});
-      }
-      return j;
-    });
+    const refund=usd(Math.max(0,Number(job.estimatedCostUsd)-used));
+    let updated;
+    try{
+      updated=await prisma.$transaction(async tx=>{
+        const reference="stop-refund:"+job.id;
+        const existing=await tx.walletTransaction.findUnique({where:{reference}});
+        if(!existing&&refund>0){
+          const u=await tx.user.update({where:{id:job.userId},data:{balanceUsd:{increment:refund}}});
+          await tx.walletTransaction.create({data:{userId:job.userId,jobId:job.id,type:"REFUND",amountUsd:refund,balanceAfter:u.balanceUsd,reference}});
+        }
+        return tx.job.update({where:{id:job.id},data:{status:"STOPPED",stoppedAt:new Date()}});
+      });
+    }catch(e){
+      // A concurrent retry may have committed the unique refund reference already.
+      if(e?.code!=="P2002")throw e;
+      const existing=await prisma.walletTransaction.findUnique({where:{reference:"stop-refund:"+job.id}});
+      if(!existing)throw e;
+      updated=await prisma.job.update({where:{id:job.id},data:{status:"STOPPED",stoppedAt:new Date()}});
+    }
     res.json({job:updated,refundUsd:refund});
-  }catch(e){console.error(e);res.status(502).json({error:"Could not stop GPU job"})}
+  }catch(e){console.error("[JOB_STOP_FAILED]",e);res.status(502).json({error:"Could not confirm that the GPU job stopped. Check the job status before retrying."})}
 });
 app.get("/api/wallet/transactions",auth,async(req,res)=>res.json(await prisma.walletTransaction.findMany({where:{userId:req.user.id},orderBy:{createdAt:"desc"},take:100})));
 app.get("/api/admin/summary",auth,admin,async(_,res)=>{const [users,jobs,payments,gpus,balance]=await Promise.all([prisma.user.count(),prisma.job.count(),prisma.payment.aggregate({_sum:{amountInr:true}}),prisma.gpuProduct.count({where:{active:true}}),prisma.user.aggregate({_sum:{balanceUsd:true}})]);res.json({users,jobs,paymentsInr:payments._sum.amountInr||0,customerBalancesUsd:balance._sum.balanceUsd||0,activeGpuProducts:gpus})});
