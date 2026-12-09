@@ -6,7 +6,7 @@ app.use(helmet({crossOriginResourcePolicy:false,contentSecurityPolicy:{directive
 // Same-origin requests need no CORS header; cross-origin access must be explicitly configured.
 app.use(cors({origin:process.env.APP_URL||false,credentials:true}));
 
-const {safeEqual,featureEnabled,calculateRefund}=require("./safety");
+const {safeEqual,featureEnabled,calculateRefund,paymentMatches}=require("./safety");
 function requireEnv(name){if(!process.env[name])throw new Error(name+" not configured")}
 function auth(req,res,next){try{req.user=jwt.verify((req.headers.authorization||"").replace(/^Bearer /,""),process.env.JWT_SECRET);next()}catch{res.status(401).json({error:"Authentication required"})}}
 function admin(req,res,next){if(req.user?.role!=="ADMIN")return res.status(403).json({error:"Admin only"});next()}
@@ -14,7 +14,7 @@ function usd(n){return Number(Number(n).toFixed(4))}
 async function creditPayment(orderId,paymentId,amountPaise,currency){
   return prisma.$transaction(async tx=>{
     const p=await tx.payment.findUnique({where:{razorpayOrderId:orderId}});
-    if(!p||currency!=="INR"||Number(amountPaise)!==Number(p.amountInr)*100)return null;
+    if(!p||!paymentMatches(amountPaise,p.amountInr,currency))return null;
     const changed=await tx.payment.updateMany({where:{id:p.id,status:"CREATED"},data:{status:"PAID",razorpayPaymentId:paymentId,amountUsd:usd(Number(p.amountInr||0)*Number(process.env.USD_PER_INR_RATE||0.011))}});
     if(changed.count===0)return tx.payment.findUnique({where:{id:p.id}});
     const paid=await tx.payment.findUnique({where:{id:p.id}});
