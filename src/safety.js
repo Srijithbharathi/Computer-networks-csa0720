@@ -28,4 +28,8 @@ function calculateRefund(estimatedCostUsd, requestedHours, startedAt, now = new 
   return usd(Math.max(0, cost - used));
 }
 
-module.exports = { featureEnabled, safeEqual, calculateRefund };
+function paymentMatches(amountPaise, expectedRupees, currency) {
+  return currency === "INR" && Number.isSafeInteger(Number(amountPaise)) && Number(amountPaise) === Number(expectedRupees) * 100;
+}
+
+module.exports = { featureEnabled, safeEqual, calculateRefund, paymentMatches };
