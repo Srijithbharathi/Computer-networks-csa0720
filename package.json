@@ -9,7 +9,8 @@
     "prisma:generate": "prisma generate",
     "db:push": "prisma db push",
     "seed": "node prisma/seed.js",
-    "check": "node --check src/server.js && node --check src/safety.js && node --check public/app.js && node --check public/v2/app.js && node --test"
+    "check": "node --check src/server.js && node --check src/safety.js && node --check public/app.js && node --check public/v2/app.js && npm test",
+    "test": "node --test"
   },
   "dependencies": {
     "@prisma/client": "^6.16.2",
