@@ -5,9 +5,8 @@ app.set("trust proxy",1);
 app.use(helmet({crossOriginResourcePolicy:false,contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'","'unsafe-inline'","https://checkout.razorpay.com"],scriptSrcAttr:["'unsafe-inline'"],connectSrc:["'self'","https://api.razorpay.com"],frameSrc:["'self'","https://api.razorpay.com","https://checkout.razorpay.com"],imgSrc:["'self'","data:","https:"],styleSrc:["'self'","'unsafe-inline'"]}}}));
 app.use(cors({origin:process.env.APP_URL||true,credentials:true}));
 
-function safeEqual(a,b){const x=Buffer.from(a||""),y=Buffer.from(b||"");return x.length===y.length&&crypto.timingSafeEqual(x,y)}
+const {safeEqual,featureEnabled,calculateRefund}=require("./safety");
 function requireEnv(name){if(!process.env[name])throw new Error(name+" not configured")}
-function featureEnabled(name){return String(process.env[name]||"").toLowerCase()==="true"}
 function auth(req,res,next){try{req.user=jwt.verify((req.headers.authorization||"").replace(/^Bearer /,""),process.env.JWT_SECRET);next()}catch{res.status(401).json({error:"Authentication required"})}}
 function admin(req,res,next){if(req.user?.role!=="ADMIN")return res.status(403).json({error:"Admin only"});next()}
 function usd(n){return Number(Number(n).toFixed(4))}
@@ -117,9 +116,7 @@ async function reconcileStoppedJob(job){
   if(!job||!["STOPPED","FAILED"].includes(job.status))return job;
   const existing=await prisma.walletTransaction.findFirst({where:{jobId:job.id,type:"REFUND"}});
   if(existing)return job;
-  const elapsed=job.startedAt?Math.max(0,(Date.now()-new Date(job.startedAt).getTime())/3600000):0;
-  const used=usd(Math.min(Number(job.requestedHours),elapsed)*Number(job.estimatedCostUsd)/Number(job.requestedHours));
-  const refund=usd(Math.max(0,Number(job.estimatedCostUsd)-used));
+  const refund=calculateRefund(job.estimatedCostUsd,job.requestedHours,job.startedAt);
   if(refund<=0)return job;
   return prisma.$transaction(async tx=>{
     const u=await tx.user.update({where:{id:job.userId},data:{balanceUsd:{increment:refund}}});
@@ -254,9 +251,7 @@ app.post("/api/jobs/:id/stop",auth,async(req,res)=>{
       await prisma.job.updateMany({where:{id:job.id,status:"STOPPING"},data:{status:job.status}});
       throw e;
     }
-    const elapsed=job.startedAt?Math.max(0,(Date.now()-new Date(job.startedAt).getTime())/3600000):0;
-    const used=usd(Math.min(Number(job.requestedHours),elapsed)*Number(job.estimatedCostUsd)/Number(job.requestedHours));
-    const refund=usd(Math.max(0,Number(job.estimatedCostUsd)-used));
+    const refund=calculateRefund(job.estimatedCostUsd,job.requestedHours,job.startedAt);
     let updated;
     try{
       updated=await prisma.$transaction(async tx=>{
