@@ -11,11 +11,11 @@ function requireEnv(name){if(!process.env[name])throw new Error(name+" not confi
 function auth(req,res,next){try{req.user=jwt.verify((req.headers.authorization||"").replace(/^Bearer /,""),process.env.JWT_SECRET);next()}catch{res.status(401).json({error:"Authentication required"})}}
 function admin(req,res,next){if(req.user?.role!=="ADMIN")return res.status(403).json({error:"Admin only"});next()}
 function usd(n){return Number(Number(n).toFixed(4))}
-async function creditPayment(orderId,paymentId){
+async function creditPayment(orderId,paymentId,amountPaise,currency){
   return prisma.$transaction(async tx=>{
     const p=await tx.payment.findUnique({where:{razorpayOrderId:orderId}});
-    if(!p)return null;
-    const changed=await tx.payment.updateMany({where:{id:p.id,status:{not:"PAID"}},data:{status:"PAID",razorpayPaymentId:paymentId,amountUsd:usd(Number(p.amountInr||0)*Number(process.env.USD_PER_INR_RATE||0.011))}});
+    if(!p||currency!=="INR"||Number(amountPaise)!==Number(p.amountInr)*100)return null;
+    const changed=await tx.payment.updateMany({where:{id:p.id,status:"CREATED"},data:{status:"PAID",razorpayPaymentId:paymentId,amountUsd:usd(Number(p.amountInr||0)*Number(process.env.USD_PER_INR_RATE||0.011))}});
     if(changed.count===0)return tx.payment.findUnique({where:{id:p.id}});
     const paid=await tx.payment.findUnique({where:{id:p.id}});
     const amount=Number(paid.amountUsd);
@@ -133,7 +133,7 @@ app.post("/api/payments/razorpay/webhook",express.raw({type:"application/json"})
     const exp=crypto.createHmac("sha256",process.env.RAZORPAY_WEBHOOK_SECRET).update(req.body).digest("hex");
     if(!safeEqual(sig,exp))return res.status(400).json({error:"Invalid signature"});
     const e=JSON.parse(req.body.toString("utf8")),p=e.payload?.payment?.entity;
-    if(e.event==="payment.captured"&&p?.order_id)await creditPayment(p.order_id,p.id);
+    if(e.event==="payment.captured"&&p?.order_id)await creditPayment(p.order_id,p.id,p.amount,p.currency);
     return res.json({ok:true});
   }catch(err){console.error(err);return res.status(400).json({error:"Invalid webhook"})}
 });
@@ -172,7 +172,7 @@ app.post("/api/payments/verify",auth,async(req,res)=>{
     const rp=new Razorpay({key_id:process.env.RAZORPAY_KEY_ID,key_secret:process.env.RAZORPAY_KEY_SECRET});
     const remote=await rp.payments.fetch(b.razorpay_payment_id);
     if(remote?.order_id!==p.razorpayOrderId||remote?.currency!=="INR"||Number(remote?.amount)!==Number(p.amountInr)*100||remote?.status!=="captured")return res.status(400).json({error:"Payment is not captured or does not match the order"});
-    await creditPayment(b.razorpay_order_id,b.razorpay_payment_id);
+    await creditPayment(b.razorpay_order_id,b.razorpay_payment_id,remote.amount,remote.currency);
     res.json({ok:true});
   }catch(e){console.error(e);res.status(400).json({error:"Payment verification failed"})}
 });
