@@ -7,6 +7,7 @@ app.use(cors({origin:process.env.APP_URL||true,credentials:true}));
 
 function safeEqual(a,b){const x=Buffer.from(a||""),y=Buffer.from(b||"");return x.length===y.length&&crypto.timingSafeEqual(x,y)}
 function requireEnv(name){if(!process.env[name])throw new Error(name+" not configured")}
+function featureEnabled(name){return String(process.env[name]||"").toLowerCase()==="true"}
 function auth(req,res,next){try{req.user=jwt.verify((req.headers.authorization||"").replace(/^Bearer /,""),process.env.JWT_SECRET);next()}catch{res.status(401).json({error:"Authentication required"})}}
 function admin(req,res,next){if(req.user?.role!=="ADMIN")return res.status(403).json({error:"Admin only"});next()}
 function usd(n){return Number(Number(n).toFixed(4))}
@@ -151,6 +152,7 @@ app.get("/api/me",auth,async(req,res)=>res.json(await prisma.user.findUnique({wh
 
 app.post("/api/payments/order",auth,async(req,res)=>{
   try{
+    if(!featureEnabled("ENABLE_RAZORPAY_PAYMENTS"))return res.status(503).json({error:"Payments are disabled until the payment integration is deliberately enabled."});
     requireEnv("RAZORPAY_KEY_ID");requireEnv("RAZORPAY_KEY_SECRET");
     const {amountInr}=z.object({amountInr:z.number().int().min(100).max(1000000)}).parse(req.body);
     const rp=new Razorpay({key_id:process.env.RAZORPAY_KEY_ID,key_secret:process.env.RAZORPAY_KEY_SECRET});
@@ -161,6 +163,7 @@ app.post("/api/payments/order",auth,async(req,res)=>{
 });
 app.post("/api/payments/verify",auth,async(req,res)=>{
   try{
+    if(!featureEnabled("ENABLE_RAZORPAY_PAYMENTS"))return res.status(503).json({error:"Payment verification is disabled until the payment integration is deliberately enabled."});
     requireEnv("RAZORPAY_KEY_SECRET");
     const b=z.object({razorpay_order_id:z.string(),razorpay_payment_id:z.string(),razorpay_signature:z.string()}).parse(req.body);
     const exp=crypto.createHmac("sha256",process.env.RAZORPAY_KEY_SECRET).update(b.razorpay_order_id+"|"+b.razorpay_payment_id).digest("hex");
@@ -177,6 +180,7 @@ app.post("/api/payments/verify",auth,async(req,res)=>{
 
 app.post("/api/jobs",auth,async(req,res)=>{
   try{
+    if(!featureEnabled("ENABLE_REAL_GPU_PROVISIONING"))return res.status(503).json({error:"Real GPU provisioning is disabled. Use the dashboard preview; no provider resources or charges will be created."});
     requireEnv("RUNPOD_API_KEY");
     const b=z.object({gpuProductId:z.string(),requestedHours:z.number().positive().max(Number(process.env.MAX_JOB_HOURS||12))}).parse(req.body);
     const gpu=await prisma.gpuProduct.findUnique({where:{id:b.gpuProductId}});
