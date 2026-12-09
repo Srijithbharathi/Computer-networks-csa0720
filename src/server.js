@@ -140,6 +140,7 @@ app.post("/api/payments/razorpay/webhook",express.raw({type:"application/json"})
 app.use(express.json({limit:"1mb"}));
 app.use(express.static(path.join(process.cwd(),"public")));
 
+app.get("/healthz",(_,res)=>res.status(200).json({ok:true,service:"AI Compute Cloud"}));
 app.get("/api/health",async(_,res)=>{try{await prisma.$queryRaw`SELECT 1`;res.json({ok:true,service:"AI Compute Cloud",database:"ok",payments:featureEnabled("ENABLE_RAZORPAY_PAYMENTS"),gpuProvisioning:featureEnabled("ENABLE_REAL_GPU_PROVISIONING")})}catch{res.status(503).json({ok:false,service:"AI Compute Cloud",database:"error"})}});
 
 app.post("/api/auth/register",async(req,res)=>{try{const b=z.object({name:z.string().min(2).max(80),email:z.string().email().max(160),password:z.string().min(8).max(128)}).parse(req.body),email=b.email.toLowerCase();if(await prisma.user.findUnique({where:{email}}))return res.status(409).json({error:"Email already registered"});const u=await prisma.user.create({data:{name:b.name,email,passwordHash:await bcrypt.hash(b.password,12)}});res.status(201).json({id:u.id,email:u.email})}catch{res.status(400).json({error:"Invalid registration data"})}});
