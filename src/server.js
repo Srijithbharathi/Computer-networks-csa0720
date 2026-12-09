@@ -187,11 +187,16 @@ app.post("/api/jobs",auth,async(req,res)=>{
     if(!gpu||!gpu.active)return res.status(404).json({error:"GPU unavailable"});
     const cost=usd(Number(gpu.priceUsdPerHour)*b.requestedHours);
     const job=await prisma.$transaction(async tx=>{
-      const user=await tx.user.findUnique({where:{id:req.user.id}});
-      if(!user||Number(user.balanceUsd)<cost)throw new Error("INSUFFICIENT");
-      const updated=await tx.user.update({where:{id:user.id},data:{balanceUsd:{decrement:cost}}});
-      const created=await tx.job.create({data:{userId:user.id,gpuProductId:gpu.id,requestedHours:b.requestedHours,estimatedCostUsd:cost,status:"PROVISIONING"}});
-      await tx.walletTransaction.create({data:{userId:user.id,jobId:created.id,type:"DEBIT",amountUsd:-cost,balanceAfter:updated.balanceUsd,reference:"job:"+created.id+":debit"}});
+      // Debit only if the balance still covers this job; this is atomic under concurrent launches.
+      const debit=await tx.user.updateMany({
+        where:{id:req.user.id,balanceUsd:{gte:cost}},
+        data:{balanceUsd:{decrement:cost}}
+      });
+      if(debit.count!==1)throw new Error("INSUFFICIENT");
+      const updated=await tx.user.findUnique({where:{id:req.user.id}});
+      if(!updated)throw new Error("INSUFFICIENT");
+      const created=await tx.job.create({data:{userId:req.user.id,gpuProductId:gpu.id,requestedHours:b.requestedHours,estimatedCostUsd:cost,status:"PROVISIONING"}});
+      await tx.walletTransaction.create({data:{userId:req.user.id,jobId:created.id,type:"DEBIT",amountUsd:-cost,balanceAfter:updated.balanceUsd,reference:"job:"+created.id+":debit"}});
       return created;
     });
     try{
