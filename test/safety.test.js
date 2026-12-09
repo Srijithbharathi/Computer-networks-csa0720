@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { featureEnabled, safeEqual, calculateRefund } = require("../src/safety");
+const { featureEnabled, safeEqual, calculateRefund, paymentMatches } = require("../src/safety");
 
 test("feature flags are opt-in and case-insensitive only for true", () => {
   assert.equal(featureEnabled("PAYMENTS", { PAYMENTS: "true" }), true);
@@ -37,4 +37,11 @@ test("refund never exceeds the original charge after the requested duration", ()
 test("refund rejects invalid billing inputs", () => {
   assert.throws(() => calculateRefund(-1, 2, null), /non-negative/);
   assert.throws(() => calculateRefund(1, 0, null), /greater than zero/);
+});
+
+test("payment credit requires the exact INR amount in paise", () => {
+  assert.equal(paymentMatches(10000, 100, "INR"), true);
+  assert.equal(paymentMatches(9999, 100, "INR"), false);
+  assert.equal(paymentMatches(10000, 100, "USD"), false);
+  assert.equal(paymentMatches("not-a-number", 100, "INR"), false);
 });
