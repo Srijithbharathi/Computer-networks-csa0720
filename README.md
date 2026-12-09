@@ -37,6 +37,10 @@ Do not run `prisma db push`, migrations, seeds or destructive SQL against the ex
 
 The server's health endpoint is `/api/health`. The v2 static preview is `/v2/`. The API health check currently requires a reachable PostgreSQL database; the static preview itself does not need database access.
 
+## Automated checks
+
+Run `npm test` for the built-in Node.js test suite, or `npm run check` for JavaScript syntax checks plus the test suite. The current tests cover feature-flag defaults, constant-time signature comparison behavior, and job-refund arithmetic. They do **not** yet replace database-backed integration tests for payment webhooks, concurrent wallet updates, provider provisioning, or job-stop recovery.
+
 ## Next stages
 
 1. Verify the state of the existing PostgreSQL service and volume without modifying either.
